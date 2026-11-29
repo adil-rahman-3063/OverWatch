@@ -1,5 +1,5 @@
 import React from 'react';
-import { Home, Layers, Sparkles, BookOpen, Smartphone, User } from 'lucide-react';
+import { Home, Layers, Sparkles, BookOpen, Smartphone, User, Newspaper } from 'lucide-react';
 
 interface NavbarProps {
   currentTab: string;
@@ -19,6 +19,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentTab, onTabChange }) => {
     { id: 'architecture', label: 'Architecture', path: '/architecture', icon: <Layers className="w-4 h-4" /> },
     { id: 'changelog', label: 'Changelog', path: '/changelog', icon: <Sparkles className="w-4 h-4" /> },
     { id: 'docs', label: 'Docs', path: '/docs', icon: <BookOpen className="w-4 h-4" /> },
+    { id: 'blog', label: 'Blog', path: '/blog', icon: <Newspaper className="w-4 h-4" /> },
     { id: 'showcase', label: 'Desk Stand', path: '/showcase', icon: <Smartphone className="w-4 h-4" /> },
     { id: 'developer', label: 'Developer', path: '/developer', icon: <User className="w-4 h-4" /> },
   ];

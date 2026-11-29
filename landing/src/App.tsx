@@ -9,6 +9,8 @@ const ChangelogPage = lazy(() => import('./pages/ChangelogPage.tsx').then(m => (
 const DocsPage = lazy(() => import('./pages/DocsPage.tsx').then(m => ({ default: m.DocsPage })));
 const ShowcasePage = lazy(() => import('./pages/ShowcasePage.tsx').then(m => ({ default: m.ShowcasePage })));
 const DeveloperPage = lazy(() => import('./pages/DeveloperPage.tsx').then(m => ({ default: m.DeveloperPage })));
+const BlogPage = lazy(() => import('./pages/BlogPage.tsx').then(m => ({ default: m.BlogPage })));
+const BlogPostPage = lazy(() => import('./pages/BlogPostPage.tsx').then(m => ({ default: m.BlogPostPage })));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage.tsx').then(m => ({ default: m.PrivacyPage })));
 const TermsPage = lazy(() => import('./pages/TermsPage.tsx').then(m => ({ default: m.TermsPage })));
 
@@ -21,6 +23,10 @@ const PATH_TO_TAB: Record<string, string> = {
   '/docs': 'docs',
   '/documentation': 'docs',
   '/showcase': 'showcase',
+  '/blog': 'blog',
+  '/blogs': 'blog',
+  '/blog/windows-foreground-lock-bypass-attachthreadinput': 'blog-foreground-lock',
+  '/blog/how-windows-defender-amsi-flagged-powershell-csharp': 'blog-amsi-csharp',
   '/developer': 'developer',
   '/dev': 'developer',
   '/about': 'developer',
@@ -37,6 +43,9 @@ const TAB_TO_PATH: Record<string, string> = {
   changelog: '/changelog',
   docs: '/docs',
   showcase: '/showcase',
+  blog: '/blog',
+  'blog-foreground-lock': '/blog/windows-foreground-lock-bypass-attachthreadinput',
+  'blog-amsi-csharp': '/blog/how-windows-defender-amsi-flagged-powershell-csharp',
   developer: '/developer',
   privacy: '/privacy',
   terms: '/terms',
@@ -67,6 +76,18 @@ const PAGE_META: Record<string, { title: string; description: string }> = {
     title: 'Desk Showcase & Hardware Philosophy • OverWatch',
     description: 'The zero-watt OLED standby philosophy, MagSafe desk mounting ergonomics, and Web Audio mechanical synthesis.',
   },
+  blog: {
+    title: 'Engineering Blog & Technical Deep Dives • OverWatch',
+    description: 'Technical postmortems, Win32 P/Invoke architecture breakdowns, and AMSI antimalware case studies written by creator Adil Rahman.',
+  },
+  'blog-foreground-lock': {
+    title: 'Why SetForegroundWindow Fails on Windows 11 & AttachThreadInput Fix • OverWatch',
+    description: 'Technical postmortem on Win32 SPI_SETFOREGROUNDLOCKTIMEOUT, message queue thread attachment, and beaming mobile prompts into Antigravity IDE.',
+  },
+  'blog-amsi-csharp': {
+    title: 'How Windows Defender AMSI Flagged PowerShell & Native C# Screencap Engine • OverWatch',
+    description: 'Deep dive into Windows Defender AMSI heuristics, high-DPI scaling artifacts, and OverWatch standalone 30ms native C# engine.',
+  },
   developer: {
     title: 'Adil Rahman • Creator of OverWatch (adilrahman.cc)',
     description: 'About Adil Rahman (adilrahman.cc), software engineer and builder of OverWatch. Dedicated to autonomous agent tooling and physical cyberdecks.',
@@ -87,6 +108,9 @@ const PAGE_NAMES: Record<string, string> = {
   changelog: 'Changelog',
   docs: 'Documentation & Setup',
   showcase: 'Desk Showcase',
+  blog: 'Engineering Blog',
+  'blog-foreground-lock': 'Win32 Foreground Lock Deep Dive',
+  'blog-amsi-csharp': 'Windows Defender AMSI & C# Engine',
   developer: 'Developer Profile',
   privacy: 'Privacy Policy',
   terms: 'Terms of Service',
@@ -101,7 +125,7 @@ export default function App() {
     }
     // 2. Fallback check for legacy hash (e.g. /#docs)
     const hash = window.location.hash.replace('#', '').toLowerCase();
-    if (['home', 'architecture', 'changelog', 'docs', 'showcase', 'developer', 'privacy', 'terms'].includes(hash)) {
+    if (['home', 'architecture', 'changelog', 'docs', 'showcase', 'blog', 'blog-foreground-lock', 'blog-amsi-csharp', 'developer', 'privacy', 'terms'].includes(hash)) {
       return hash;
     }
     return 'home';
@@ -392,6 +416,13 @@ export default function App() {
           {currentTab === 'changelog' && <ChangelogPage />}
           {currentTab === 'docs' && <DocsPage />}
           {currentTab === 'showcase' && <ShowcasePage />}
+          {currentTab === 'blog' && <BlogPage onTabChange={handleTabChange} />}
+          {currentTab === 'blog-foreground-lock' && (
+            <BlogPostPage slug="windows-foreground-lock-bypass-attachthreadinput" onTabChange={handleTabChange} />
+          )}
+          {currentTab === 'blog-amsi-csharp' && (
+            <BlogPostPage slug="how-windows-defender-amsi-flagged-powershell-csharp" onTabChange={handleTabChange} />
+          )}
           {currentTab === 'developer' && <DeveloperPage />}
           {currentTab === 'privacy' && <PrivacyPage onTabChange={handleTabChange} />}
           {currentTab === 'terms' && <TermsPage onTabChange={handleTabChange} />}

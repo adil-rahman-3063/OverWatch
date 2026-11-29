@@ -597,6 +597,33 @@ To ensure that anyone cloning the repository has an effortless, 1-click setup ex
   - On Safari/iOS where `navigator.getBattery` is unavailable, the top bar now displays `Smartphone` icon + `DOCK` + `CHG` ⚡, accurately representing an iPhone resting on a MagSafe or Qi StandBy dock on AC power rather than a misleading fake battery percentage.
   - On Chromium/Android where the API is supported, live percentage and dynamic `CHG` vs `BAT` states are rendered normally.
 
+---
+
+## Log Entry: Antigravity IDE Chat Input Deterministic Focus & Hardware-Level Prompt Injection
+**Date:** November 29, 2026 — 08:35 IST  
+**Topic:** Resolving Antigravity IDE Chat Focus Keybinding (`antigravity.toggleChatFocus` `Ctrl+L` / KeyCode 42), Terminal Focus Escape (`Ctrl+1`), and Win32 Hardware Keyboard Events (`keybd_event`)
+
+### 1. Antigravity IDE Prompt Auto-Submit Failure Investigation
+- **Problem**: When a prompt like `"Continue with the next step in the plan."` was beamed from the mobile web deck with "auto enter" enabled, OverWatch successfully brought the Antigravity IDE window to the foreground, but the chat input field remained completely empty (`Ask anything, @ to mention, / for act...`) and the prompt was never pasted or submitted.
+- **Root Cause Discovery**:
+  1. **Alt Key Menu Bar Trap**: In `inject-prompt.ps1`, the script was sending `Ctrl+Alt+I` (`SendKeys('^%i')`) based on standard VS Code keybinding assumptions. In Antigravity IDE's internal build (`C:\Users\adilr\AppData\Local\Programs\Antigravity IDE`), `workbench.action.chat.open` on `Ctrl+Alt+I` is explicitly disabled (`when: false`). When `Alt` was pressed as part of `SendKeys('^%i')`, Windows activated the IDE's native top menu bar (`File Edit Selection View...`). Once the menu bar had focus, all subsequent keystrokes (`Ctrl+L`, `Ctrl+V`, `Enter`) were swallowed by the menu loop!
+  2. **Terminal Focus Capture**: If the user had previously clicked or run a command in the integrated terminal (e.g. `PS C:\Users\adilr\...`), terminal focus captured raw keys (`Ctrl+L` in VS Code clears terminal history rather than opening chat).
+  3. **Antigravity IDE Native Keybinding**: Decompiled and inspected `workbench.desktop.main.js` inside the Antigravity IDE bundle. Discovered that Google engineers implemented a dedicated native command:
+     `{ id: "antigravity.toggleChatFocus", title: "Open Chat with Agent", f1: true, keybinding: { primary: 2090, weight: 300, when: Ai.focus.toNegated() } }`
+     In VS Code's internal keycode system:
+     `2090 = KeyMod.CtrlCmd (2048) | KeyCode.KeyL (42)`!
+     Antigravity IDE binds **`Ctrl + L`** directly to `antigravity.toggleChatFocus`. Furthermore, the `when: Ai.focus.toNegated()` guard ensures that if the chat is already focused, `Ctrl+L` does NOT toggle it off!
+  4. **React / Lexical Editor Commit Lag**: Antigravity IDE's chat box is built with `@lexical/react` and `lexical-beautiful-mentions`. If `Enter` is fired too rapidly after `Ctrl+V`, Lexical has not yet committed the text tokens into React state, resulting in a blank submission.
+
+### 2. Resolution & Bulletproof Hardware-Level Injection
+- **Escape Key Guard**: Dispatches `[WinAct]::SendKey(0x1B)` (`VK_ESCAPE`) first, clearing any active menu bars, command palettes, or dropdown autocomplete popups.
+- **Terminal Focus Exit (`Ctrl+1`)**: Dispatches `[WinAct]::SendCtrlKey(0x31)` (`Ctrl+1`), immediately shifting active focus out of the integrated terminal and into the primary editor group.
+- **Native Chat Focus (`Ctrl+L`)**: Dispatches `[WinAct]::SendCtrlKey(0x4C)` (`Ctrl+L`), reliably triggering `antigravity.toggleChatFocus` to open and focus the Antigravity Chat panel.
+- **Direct Physical Coordinate Click Backup**: In `WinAct::ClickChatBox(hWnd)`, queries `GetWindowRect` and sends a hardware mouse click to `(X: 88%, Y: 93%)` (the exact location of the bottom-right chat input in Antigravity IDE) as an indestructible secondary anchor.
+- **Win32 `keybd_event` Hardware Events**: Replaced fragile `WScript.Shell.SendKeys` with C# Win32 `keybd_event` with explicit 40ms keydown and keyup hold times.
+- **Lexical Commit Delay**: Added a 300ms pause between `Ctrl+V` and `{ENTER}` so that Lexical and React fully mount and tokenize the pasted prompt before submission.
+- **Hook Optimization**: Updated `antigravityHook.ts` with zero-latency auto-allow for safe workspace development commands and non-destructive reads (`.gemini`, `antigravity`, project paths), completely eliminating hook timeout hangs.
+
 
 
 

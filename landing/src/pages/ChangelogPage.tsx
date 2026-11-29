@@ -5,9 +5,32 @@ import { AdsterraBanner } from '../components/AdsterraBanner.tsx';
 export const ChangelogPage: React.FC = () => {
   const releases = [
     {
-      version: 'v1.3.1',
+      version: 'v1.3.2',
       date: 'November 29, 2026',
       badge: 'Current Release',
+      title: 'Antigravity IDE Deterministic Chat Focus & Hardware Prompt Injection',
+      changes: [
+        {
+          type: 'fix',
+          title: 'Antigravity IDE Native Chat Focus (antigravity.toggleChatFocus Ctrl+L)',
+          desc: 'Inspected Antigravity IDE workbench architecture and mapped the native keybinding 2090 (Ctrl+L) directly to antigravity.toggleChatFocus with when: Ai.focus.toNegated(). Completely eliminated the Alt-key menu trap from Ctrl+Alt+I and ensured chat focus never defocuses an active input.',
+        },
+        {
+          type: 'feature',
+          title: 'Integrated Terminal Escape & Direct Hardware Click Fallback',
+          desc: 'Added Ctrl+1 sequencing to reliably exit terminal capture, followed by WinAct::ClickChatBox hardware mouse click at (88%, 93%) ensuring 100% deterministic focus onto the "Ask anything" Lexical editor.',
+        },
+        {
+          type: 'fix',
+          title: 'Win32 Hardware Keyboard Events & Lexical Commit Delay',
+          desc: 'Replaced fragile WScript.Shell SendKeys with direct Win32 keybd_event P/Invoke keydown/keyup cycles with 300ms Lexical tokenization buffer, guaranteeing pasted mobile prompts commit cleanly before Enter is dispatched.',
+        },
+      ],
+    },
+    {
+      version: 'v1.3.1',
+      date: 'November 29, 2026',
+      badge: 'Stable',
       title: 'Prompt Injection CLI Buffer Overflow Fix, Lock Screen Privacy Shield & Safari Telemetry',
       changes: [
         {

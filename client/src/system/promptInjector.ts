@@ -17,7 +17,8 @@ export interface PromptInjectionResult {
  */
 export async function injectPromptToWindow(
   workspace?: string,
-  _promptText?: string
+  _promptText?: string,
+  autoEnter: boolean = true
 ): Promise<PromptInjectionResult> {
   const ws = workspace || '';
   const wsName = ws ? path.basename(ws).replace(/["`$\\]/g, '') : '';
@@ -48,6 +49,8 @@ export async function injectPromptToWindow(
         wsName,
         '-pName',
         parentName,
+        '-autoEnter',
+        autoEnter ? '$true' : '$false',
       ];
 
       execFile('powershell.exe', args, { timeout: 8000 }, (err, stdout) => {

@@ -6,6 +6,8 @@ param (
 Add-Type @"
 using System;
 using System.Runtime.InteropServices;
+using System.Threading;
+
 public class WinAct {
     [DllImport("user32.dll")]
     public static extern bool SetForegroundWindow(IntPtr hWnd);
@@ -21,8 +23,23 @@ public class WinAct {
     public static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
     [DllImport("user32.dll")]
     public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
-    [DllImport("kernel32.dll")]
-    public static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")]
+    public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+    [DllImport("user32.dll")]
+    public static extern bool SetCursorPos(int X, int Y);
+    [DllImport("user32.dll")]
+    public static extern void mouse_event(uint dwFlags, int dx, int dy, uint dwData, UIntPtr dwExtraInfo);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RECT {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    private const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
+    private const uint MOUSEEVENTF_LEFTUP   = 0x0004;
 
     public static bool ForceForeground(IntPtr hWnd) {
         if (hWnd == IntPtr.Zero) return false;
@@ -45,13 +62,54 @@ public class WinAct {
         }
         return true;
     }
+
+    public static void SendKey(byte vk) {
+        keybd_event(vk, 0, 0, UIntPtr.Zero);
+        Thread.Sleep(35);
+        keybd_event(vk, 0, 2, UIntPtr.Zero);
+        Thread.Sleep(35);
+    }
+
+    public static void SendModifiedKey(byte modVk, byte vk) {
+        keybd_event(modVk, 0, 0, UIntPtr.Zero);
+        Thread.Sleep(45);
+        keybd_event(vk, 0, 0, UIntPtr.Zero);
+        Thread.Sleep(45);
+        keybd_event(vk, 0, 2, UIntPtr.Zero);
+        Thread.Sleep(45);
+        keybd_event(modVk, 0, 2, UIntPtr.Zero);
+        Thread.Sleep(60);
+    }
+
+    public static void SendCtrlKey(byte vk) {
+        SendModifiedKey(0x11, vk); // VK_CONTROL = 0x11
+    }
+
+    public static void ClickChatBox(IntPtr hWnd) {
+        RECT r;
+        if (GetWindowRect(hWnd, out r)) {
+            int width = r.Right - r.Left;
+            int height = r.Bottom - r.Top;
+            if (width > 300 && height > 200) {
+                // In Antigravity IDE, the chat input sits at the bottom-right corner (~88% horizontal, ~93% vertical)
+                int targetX = r.Left + (int)(width * 0.88);
+                int targetY = r.Top + (int)(height * 0.93);
+                SetCursorPos(targetX, targetY);
+                Thread.Sleep(50);
+                mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, UIntPtr.Zero);
+                Thread.Sleep(40);
+                mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, UIntPtr.Zero);
+                Thread.Sleep(100);
+            }
+        }
+    }
 }
 "@
 
 $procs = Get-Process | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero -and ($_.MainWindowTitle -or $_.ProcessName) }
 $target = $null
 
-# 1. Match subfolder/folder in title (e.g. landing)
+# 1. Match subfolder/folder in title (e.g. landing, fileo, etc.)
 if ($wsName -and $wsName -ne 'OverWatch') {
     $target = $procs | Where-Object { $_.MainWindowTitle -like "*$wsName*" } | Select-Object -First 1
 }
@@ -79,21 +137,39 @@ if (-not $target) {
 if ($target) {
     [WinAct]::ForceForeground($target.MainWindowHandle) | Out-Null
     Start-Sleep -Milliseconds 250
-    $wshell = New-Object -ComObject wscript.shell
 
     $isTerm = $target.ProcessName -match "^(WindowsTerminal|cmd|powershell)$"
+    $isAntigravity = ($target.MainWindowTitle -like "*Antigravity*" -or $target.ProcessName -like "*antigravity*")
+
     if (-not $isTerm) {
-        # Send Ctrl+L to focus chat input box in Antigravity / AI IDE
-        $wshell.SendKeys('^l')
-        Start-Sleep -Milliseconds 200
+        # 1. Clear any stuck modifier keys, active menus, or open dropdowns
+        [WinAct]::SendKey(0x1B) # VK_ESCAPE
+        Start-Sleep -Milliseconds 80
+
+        # 2. Focus Editor (Ctrl+1): guarantees focus exits the integrated terminal if active
+        [WinAct]::SendCtrlKey(0x31) # '1' = 0x31 -> Ctrl+1
+        Start-Sleep -Milliseconds 120
+
+        # 3. Trigger Chat Focus:
+        # Antigravity IDE registers 'antigravity.toggleChatFocus' on Ctrl+L (KeyCode 42 | KeyMod.CtrlCmd 2048 = 2090)
+        # Cursor also uses Ctrl+L for chat focus
+        [WinAct]::SendCtrlKey(0x4C) # 'L' = 0x4C -> Ctrl+L
+        Start-Sleep -Milliseconds 250
+
+        # 4. For Antigravity IDE, also perform a hardware click on the chat input area to guarantee focus
+        if ($isAntigravity) {
+            [WinAct]::ClickChatBox($target.MainWindowHandle)
+            Start-Sleep -Milliseconds 150
+        }
     }
 
-    # Send Ctrl+V to paste prompt
-    $wshell.SendKeys('^v')
-    Start-Sleep -Milliseconds 120
+    # 5. Paste the beamed prompt from clipboard (Ctrl+V)
+    [WinAct]::SendCtrlKey(0x56) # 'V' = 0x56 -> Ctrl+V
+    # 300ms delay to allow React / Lexical editor in Antigravity to commit the text tokens into DOM state
+    Start-Sleep -Milliseconds 300
 
-    # Send Enter to submit prompt
-    $wshell.SendKeys('{ENTER}')
+    # 6. Submit the prompt (Enter)
+    [WinAct]::SendKey(0x0D) # VK_RETURN = 0x0D -> Enter
 
     Write-Output "OK:$($target.ProcessName):$($target.MainWindowTitle)"
 } else {

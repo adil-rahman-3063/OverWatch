@@ -117,7 +117,7 @@ export class SupabaseService {
         const clipSuccess = await setWindowsClipboard(text);
 
         if (payload?.autoSend) {
-          const res = await injectPromptToWindow(workspace, text);
+          const res = await injectPromptToWindow(workspace, text, !!payload?.autoSend);
           if (res.success) {
             console.log(`[AgentPrompt] Successfully focused "${res.targetTitle}" (${res.targetProcess}) and submitted prompt.`);
           } else {

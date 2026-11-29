@@ -40,7 +40,31 @@
     <priority>0.8</priority>
   </url>
 
-  <!-- 6. Developer Profile • Adil Rahman -->
+  <!-- 6. Engineering Blog & Technical Case Studies Index -->
+  <url>
+    <loc>https://overwatch.adilrahman.cc/blog</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- 7. Deep Dive: Win32 SetForegroundWindow & AttachThreadInput -->
+  <url>
+    <loc>https://overwatch.adilrahman.cc/blog/windows-foreground-lock-bypass-attachthreadinput</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- 8. Deep Dive: Windows Defender AMSI & Native C# Engine -->
+  <url>
+    <loc>https://overwatch.adilrahman.cc/blog/how-windows-defender-amsi-flagged-powershell-csharp</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- 9. Developer Profile • Adil Rahman -->
   <url>
     <loc>https://overwatch.adilrahman.cc/developer</loc>
     <lastmod>2026-11-26</lastmod>
@@ -48,7 +72,7 @@
     <priority>0.7</priority>
   </url>
 
-  <!-- 7. Privacy Policy & Zero-Telemetry Data Governance -->
+  <!-- 10. Privacy Policy & Zero-Telemetry Data Governance -->
   <url>
     <loc>https://overwatch.adilrahman.cc/privacy</loc>
     <lastmod>2026-11-26</lastmod>
@@ -56,7 +80,7 @@
     <priority>0.6</priority>
   </url>
 
-  <!-- 8. Terms of Service & MIT Open-Source Licensing -->
+  <!-- 11. Terms of Service & MIT Open-Source Licensing -->
   <url>
     <loc>https://overwatch.adilrahman.cc/terms</loc>
     <lastmod>2026-11-26</lastmod>

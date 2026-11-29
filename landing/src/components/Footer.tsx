@@ -85,6 +85,15 @@ export const Footer: React.FC<FooterProps> = ({ onTabChange }) => {
               </li>
               <li>
                 <a 
+                  href="/blog" 
+                  onClick={(e) => { e.preventDefault(); onTabChange('blog'); }} 
+                  className="hover:text-white transition-colors text-emerald-400/90 hover:text-emerald-300"
+                >
+                  Engineering Blog
+                </a>
+              </li>
+              <li>
+                <a 
                   href="/privacy" 
                   onClick={(e) => { e.preventDefault(); onTabChange('privacy'); }} 
                   className="hover:text-white transition-colors text-emerald-400/90 hover:text-emerald-300"

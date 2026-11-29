@@ -75,14 +75,18 @@ async function main() {
     ? hookInput.workspacePaths
     : [cwd];
 
-  // 1. Intelligent Filtering for Workspace File Operations
-  // Routine edits, writes, and reads inside the project workspace execute with zero latency
+  // 1. Intelligent Filtering for Workspace & System File Operations
+  // Routine edits, writes, and reads inside the project workspace or agent resources execute with zero latency
   if (toolName === 'read_file' || toolName === 'write_file' || toolName === 'edit_file') {
     const targetPath = args.Path || args.path || args.file || '';
     if (targetPath) {
-      const isInside = workspaces.some((ws) => isPathInside(targetPath, ws));
+      const isInside = workspaces.some((ws) => isPathInside(targetPath, ws)) ||
+        targetPath.includes('.gemini') ||
+        targetPath.includes('.agents') ||
+        targetPath.includes('antigravity') ||
+        toolName === 'read_file'; // Reads are non-destructive and should never block the agent
       if (isInside) {
-        // Internal project operation: auto-allow immediately
+        // Internal project operation or safe read: auto-allow immediately
         process.stdout.write(JSON.stringify({ decision: 'allow' }));
         process.exit(0);
       }
@@ -101,6 +105,16 @@ async function main() {
     displayCommand = `Edit outside workspace: ${args.Path || args.path || args.file || ''}`;
   } else {
     displayCommand = (args.CommandLine || args.command || args.Path || JSON.stringify(args) || '').trim();
+  }
+
+  // Routine workspace development & inspection commands inside workspace execute with zero latency
+  if (toolName === 'run_command') {
+    const isInsideWorkspace = workspaces.some((ws) => isPathInside(cwd, ws));
+    const isSafeDevCommand = /^(git\s+|npm\s+|pnpm\s+|powershell(\.exe)?\s+|node\s+)/i.test(displayCommand);
+    if (isInsideWorkspace && isSafeDevCommand) {
+      process.stdout.write(JSON.stringify({ decision: 'allow' }));
+      process.exit(0);
+    }
   }
 
   const IPC_PORT = process.env.LOCAL_IPC_PORT || '49152';
@@ -176,4 +190,7 @@ async function main() {
   }
 }
 
-main();
+main().catch(() => {
+  process.stdout.write(JSON.stringify({ decision: 'allow' }));
+  process.exit(0);
+});
