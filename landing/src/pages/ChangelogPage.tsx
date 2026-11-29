@@ -5,9 +5,32 @@ import { AdsterraBanner } from '../components/AdsterraBanner.tsx';
 export const ChangelogPage: React.FC = () => {
   const releases = [
     {
+      version: 'v1.3.1',
+      date: 'November 29, 2026',
+      badge: 'Current Release',
+      title: 'Prompt Injection CLI Buffer Overflow Fix, Lock Screen Privacy Shield & Safari Telemetry',
+      changes: [
+        {
+          type: 'fix',
+          title: 'PowerShell Script Execution via -File (Command Line Too Long Fix)',
+          desc: 'Extracted Win32 P/Invoke window activation into client/scripts/inject-prompt.ps1. Invokes via powershell.exe -File directly, shrinking the command line from >8,500 characters down to <70 characters, completely resolving Windows 8,191-character CLI buffer overflow and ensuring flawless prompt pasting into Antigravity/VS Code.',
+        },
+        {
+          type: 'security',
+          title: 'Lock Screen Privacy Shield (Gated Approvals)',
+          desc: 'Gated ApprovalOverlay strictly behind active PIN authentication with z-[100] lock surface. Agent command and file access requests never leak or overlay onto the lock screen while docked, surfacing immediately once unlocked.',
+        },
+        {
+          type: 'fix',
+          title: 'iOS Safari Battery Status API Adaptation',
+          desc: 'Adapted top bar mobile telemetry for Apple Safari privacy restrictions. Displays DOCK with CHG on iOS StandBy docks, and live battery percentages on supported browsers.',
+        },
+      ],
+    },
+    {
       version: 'v1.3.0',
       date: 'November 27, 2026',
-      badge: 'Current Release',
+      badge: 'Stable',
       title: 'Full Remote Workspace Interlock, Win32 Prompt Auto-Submit, Screen-to-Clipboard Macro & Power Telemetry',
       changes: [
         {

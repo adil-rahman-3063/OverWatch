@@ -734,8 +734,10 @@ export default function App() {
         className="hidden pointer-events-none opacity-0 w-0 h-0"
       />
 
-      {/* Floating Permission Interlock Modal with 10s auto-minimize & Skip */}
-      <ApprovalOverlay requests={requests} onDecision={handleDecision} />
+      {/* Floating Permission Interlock Modal (Strictly gated behind PIN authentication) */}
+      {isAuthenticated && (
+        <ApprovalOverlay requests={requests} onDecision={handleDecision} />
+      )}
 
       {/* Top minimal status bar */}
       <div className="flex items-center justify-between px-3 sm:px-6 py-1.5 sm:py-2 bg-black z-30 shrink-0 border-b border-[#141418]">

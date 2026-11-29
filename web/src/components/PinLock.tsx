@@ -72,7 +72,7 @@ export const PinLock: React.FC<PinLockProps> = ({ expectedPin, onAuthenticated }
   }, [pin, isSuccess, handleComplete]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black flex flex-col landscape:flex-row items-center justify-between landscape:justify-center landscape:gap-10 p-4 sm:p-6 landscape:p-4 select-none font-sans antialiased text-[#f4f4f5] overflow-y-auto no-scrollbar">
+    <div className="fixed inset-0 z-[100] bg-black flex flex-col landscape:flex-row items-center justify-between landscape:justify-center landscape:gap-10 p-4 sm:p-6 landscape:p-4 select-none font-sans antialiased text-[#f4f4f5] overflow-y-auto no-scrollbar">
       {/* Top / Left Header + PIN Indicators */}
       <div className="flex flex-col items-center text-center space-y-3 landscape:space-y-2 pt-4 sm:pt-8 landscape:pt-0">
         <div

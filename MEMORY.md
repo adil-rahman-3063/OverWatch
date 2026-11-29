@@ -567,6 +567,37 @@ To ensure that anyone cloning the repository has an effortless, 1-click setup ex
 - Replaced multi-threaded asynchronous event redirection in `tray.ps1` with direct shell streaming: `cmd.exe /c "node dist\index.js > daemon.log 2>&1"`. Output in `daemon.log` is now formatted identically to Command Prompt in clean sequential UTF-8 with uncorrupted ASCII art.
 - Implemented `Clear-DaemonLog` function hooked into tray menu exit, daemon restart, and `PowerShell.Exiting` engine shutdown, ensuring `daemon.log` is wiped clean whenever OverWatch terminates.
 
+---
+
+## Log Entry: Prompt Injection Command Buffer Overflow Fix, Lock Screen Privacy Armor & Safari Battery Telemetry Graceful Fallback
+**Date:** November 29, 2026 — 07:30 IST  
+**Topic:** PowerShell CLI Command Line Too Long Resolution (`inject-prompt.ps1`), PinLock Privacy Defense (`z-[100]`), and iOS WebKit Battery Status API Fallback
+
+### 1. PowerShell CLI Command Line Length Overflow Resolution
+- **Problem**: When quick prompts were beamed from mobile to the laptop, the client threw:
+  `Command failed: powershell -NoProfile -NonInteractive -EncodedCommand ... The command line is too long.`.
+  Windows Win32 `cmd.exe /c` has a rigid 8,191-character maximum command line limit. In `promptInjector.ts`, inline C# source code for `ForceForeground` (P/Invoke `AttachThreadInput` + `SetForegroundWindow`) was UTF-16LE encoded into a >8,500 character base64 string, causing Windows `CreateProcess` to immediately abort.
+- **Resolution**:
+  - Extracted the Win32 activation script into a dedicated helper file: `client/scripts/inject-prompt.ps1`.
+  - Refactored `client/src/system/promptInjector.ts` to execute `inject-prompt.ps1` directly via `execFile('powershell.exe', ['-File', scriptPath, ...])`, shrinking the command line to under 70 characters and completely eliminating the CLI length limit.
+  - Added a streaming STDIN fallback (`spawn('powershell.exe', ['-Command', '-'])`) for resilient standalone distribution.
+
+### 2. Lock Screen Privacy Shield & Overlay Isolation
+- **Problem**: While the phone dock was locked with the 6-digit PIN pad (`PinLock`), incoming agent approval requests (`ApprovalOverlay`) were rendering on top of the lock screen at `z-50`, exposing sensitive command previews to anyone near the desk before authentication.
+- **Resolution**:
+  - Gated `<ApprovalOverlay />` strictly behind `{isAuthenticated && <ApprovalOverlay ... />}`, ensuring it never renders or leaks onto the locked surface.
+  - Elevated `PinLock` container to `z-[100]` to guarantee it remains the absolute topmost visual surface whenever the dock is locked.
+  - When an agent requests approval while locked, the audio alarm rings normally, and upon entering the PIN, the approval overlay immediately reveals itself for 1-tap confirmation.
+
+### 3. iOS Safari Battery API Privacy Restriction Handling
+- **Problem**: In Safari on iPhone, the top bar mobile charge indicator was locked at a static `100% CHG`.
+- **Root Cause**: Apple deliberately disabled the HTML5 Battery Status API (`navigator.getBattery`) in WebKit/Safari for privacy and anti-fingerprinting.
+- **Resolution**:
+  - Added feature detection in `web/src/App.tsx`.
+  - On Safari/iOS where `navigator.getBattery` is unavailable, the top bar now displays `Smartphone` icon + `DOCK` + `CHG` ⚡, accurately representing an iPhone resting on a MagSafe or Qi StandBy dock on AC power rather than a misleading fake battery percentage.
+  - On Chromium/Android where the API is supported, live percentage and dynamic `CHG` vs `BAT` states are rendered normally.
+
+
 
 
 

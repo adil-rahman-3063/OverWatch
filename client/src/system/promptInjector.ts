@@ -1,8 +1,6 @@
-import { exec } from 'child_process';
-import util from 'util';
+import { execFile, spawn } from 'child_process';
 import path from 'path';
-
-const execPromise = util.promisify(exec);
+import fs from 'fs';
 
 export interface PromptInjectionResult {
   success: boolean;
@@ -19,129 +17,98 @@ export interface PromptInjectionResult {
  */
 export async function injectPromptToWindow(
   workspace?: string,
-  promptText?: string
+  _promptText?: string
 ): Promise<PromptInjectionResult> {
   const ws = workspace || '';
   const wsName = ws ? path.basename(ws).replace(/["`$\\]/g, '') : '';
   const parentName = ws ? path.basename(path.dirname(ws)).replace(/["`$\\]/g, '') : '';
 
-  const psScript = `
-Add-Type @"
-using System;
-using System.Runtime.InteropServices;
-public class WinAct {
-    [DllImport("user32.dll")]
-    public static extern bool SetForegroundWindow(IntPtr hWnd);
-    [DllImport("user32.dll")]
-    public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-    [DllImport("user32.dll")]
-    public static extern bool IsIconic(IntPtr hWnd);
-    [DllImport("user32.dll")]
-    public static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll")]
-    public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
-    [DllImport("user32.dll")]
-    public static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
-    [DllImport("user32.dll")]
-    public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
-    [DllImport("kernel32.dll")]
-    public static extern uint GetCurrentThreadId();
+  // Locate inject-prompt.ps1 in scripts directory across dev and production paths
+  const candidates = [
+    path.resolve(__dirname, '../../scripts/inject-prompt.ps1'),
+    path.resolve(__dirname, '../scripts/inject-prompt.ps1'),
+    path.resolve(process.cwd(), 'client/scripts/inject-prompt.ps1'),
+    path.resolve(process.cwd(), 'scripts/inject-prompt.ps1'),
+    'c:\\Users\\adilr\\Documents\\open-source\\OverWatch\\client\\scripts\\inject-prompt.ps1',
+  ];
 
-    public static bool ForceForeground(IntPtr hWnd) {
-        if (hWnd == IntPtr.Zero) return false;
-        if (IsIconic(hWnd)) {
-            ShowWindow(hWnd, 9); // SW_RESTORE
-        } else {
-            ShowWindow(hWnd, 5); // SW_SHOW
+  const scriptPath = candidates.find((p) => fs.existsSync(p));
+
+  return new Promise((resolve) => {
+    if (scriptPath) {
+      // Execute via -File parameter directly (completely avoids command line length limits)
+      const args = [
+        '-NoProfile',
+        '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        scriptPath,
+        '-wsName',
+        wsName,
+        '-pName',
+        parentName,
+      ];
+
+      execFile('powershell.exe', args, { timeout: 8000 }, (err, stdout) => {
+        if (err) {
+          return resolve({ success: false, error: err.message });
         }
-        keybd_event(0, 0, 0, UIntPtr.Zero);
-        uint currentThread = (uint)AppDomain.GetCurrentThreadId();
-        uint forePid;
-        IntPtr foreHwnd = GetForegroundWindow();
-        uint foreThread = GetWindowThreadProcessId(foreHwnd, out forePid);
-        if (foreThread != currentThread) {
-            AttachThreadInput(currentThread, foreThread, true);
-            SetForegroundWindow(hWnd);
-            AttachThreadInput(currentThread, foreThread, false);
-        } else {
-            SetForegroundWindow(hWnd);
+        const trimmed = (stdout || '').trim();
+        if (trimmed.startsWith('OK:')) {
+          const parts = trimmed.split(':');
+          const targetProcess = parts[1] || '';
+          const targetTitle = parts.slice(2).join(':') || '';
+          return resolve({ success: true, targetProcess, targetTitle });
         }
-        return true;
+        return resolve({ success: false, error: trimmed || 'Target window not found' });
+      });
+    } else {
+      // Fallback: stream script via STDIN directly to PowerShell process
+      const child = spawn(
+        'powershell.exe',
+        ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', '-'],
+        { stdio: ['pipe', 'pipe', 'pipe'] }
+      );
+
+      let stdout = '';
+      let stderr = '';
+
+      child.stdout.on('data', (d) => (stdout += d.toString()));
+      child.stderr.on('data', (d) => (stderr += d.toString()));
+
+      child.on('close', (code) => {
+        const trimmed = (stdout || '').trim();
+        if (trimmed.startsWith('OK:')) {
+          const parts = trimmed.split(':');
+          const targetProcess = parts[1] || '';
+          const targetTitle = parts.slice(2).join(':') || '';
+          return resolve({ success: true, targetProcess, targetTitle });
+        }
+        if (code !== 0) {
+          return resolve({ success: false, error: stderr || `Process exited with code ${code}` });
+        }
+        return resolve({ success: false, error: trimmed || 'Target window not found' });
+      });
+
+      const fallbackScript = `
+        $wshell = New-Object -ComObject wscript.shell
+        $target = Get-Process | Where-Object { $_.MainWindowTitle -like "*${wsName}*" -or $_.MainWindowTitle -like "*Antigravity*" -or $_.ProcessName -match "^(Code|Cursor|antigravity)$" } | Select-Object -First 1
+        if ($target) {
+            $wshell.AppActivate($target.Id)
+            Start-Sleep -Milliseconds 250
+            $wshell.SendKeys('^l')
+            Start-Sleep -Milliseconds 150
+            $wshell.SendKeys('^v')
+            Start-Sleep -Milliseconds 100
+            $wshell.SendKeys('{ENTER}')
+            Write-Output "OK:$($target.ProcessName):$($target.MainWindowTitle)"
+        } else {
+            Write-Output "NOT_FOUND"
+        }
+      `;
+      child.stdin.write(fallbackScript);
+      child.stdin.end();
     }
-}
-"@
-
-$wsName = '${wsName}'
-$pName = '${parentName}'
-
-$procs = Get-Process | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero -and ($_.MainWindowTitle -or $_.ProcessName) }
-$target = $null
-
-# 1. Match subfolder/folder in title (e.g. landing)
-if ($wsName -and $wsName -ne 'OverWatch') {
-    $target = $procs | Where-Object { $_.MainWindowTitle -like "*$wsName*" } | Select-Object -First 1
-}
-
-# 2. Match parent folder in title (e.g. OverWatch)
-if (-not $target -and $pName) {
-    $target = $procs | Where-Object { $_.MainWindowTitle -like "*$pName*" } | Select-Object -First 1
-}
-
-# 3. Match Antigravity in title or process name
-if (-not $target) {
-    $target = $procs | Where-Object { $_.MainWindowTitle -like "*Antigravity*" -or $_.ProcessName -like "*antigravity*" } | Select-Object -First 1
-}
-
-# 4. Match Visual Studio Code / Cursor / Code
-if (-not $target) {
-    $target = $procs | Where-Object { $_.MainWindowTitle -like "*Visual Studio Code*" -or $_.ProcessName -match "^(Code|Cursor)$" } | Select-Object -First 1
-}
-
-# 5. Fallback: check terminal windows
-if (-not $target) {
-    $target = $procs | Where-Object { $_.ProcessName -match "^(WindowsTerminal|cmd|powershell)$" } | Select-Object -First 1
-}
-
-if ($target) {
-    [WinAct]::ForceForeground($target.MainWindowHandle) | Out-Null
-    Start-Sleep -Milliseconds 250
-    $wshell = New-Object -ComObject wscript.shell
-
-    $isTerm = $target.ProcessName -match "^(WindowsTerminal|cmd|powershell)$"
-    if (-not $isTerm) {
-        # Send Ctrl+L to focus chat input box in Antigravity / AI IDE
-        $wshell.SendKeys('^l')
-        Start-Sleep -Milliseconds 200
-    }
-
-    # Send Ctrl+V to paste prompt
-    $wshell.SendKeys('^v')
-    Start-Sleep -Milliseconds 120
-
-    # Send Enter to submit prompt
-    $wshell.SendKeys('{ENTER}')
-
-    Write-Output "OK:$($target.ProcessName):$($target.MainWindowTitle)"
-} else {
-    Write-Output "NOT_FOUND"
-}
-`;
-
-  try {
-    const base64 = Buffer.from(psScript, 'utf16le').toString('base64');
-    const { stdout } = await execPromise(
-      `powershell -NoProfile -NonInteractive -EncodedCommand ${base64}`,
-      { timeout: 7000 }
-    );
-    const trimmed = stdout.trim();
-    if (trimmed.startsWith('OK:')) {
-      const parts = trimmed.split(':');
-      const targetProcess = parts[1] || '';
-      const targetTitle = parts.slice(2).join(':') || '';
-      return { success: true, targetProcess, targetTitle };
-    }
-    return { success: false, error: 'Target window not found' };
-  } catch (err: any) {
-    return { success: false, error: err.message };
-  }
+  });
 }
