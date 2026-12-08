@@ -53,7 +53,7 @@ export async function injectPromptToWindow(
         autoEnter ? '$true' : '$false',
       ];
 
-      execFile('powershell.exe', args, { timeout: 8000 }, (err, stdout) => {
+      execFile('powershell.exe', args, { timeout: 8000, windowsHide: true }, (err, stdout) => {
         if (err) {
           return resolve({ success: false, error: err.message });
         }
@@ -71,7 +71,7 @@ export async function injectPromptToWindow(
       const child = spawn(
         'powershell.exe',
         ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', '-'],
-        { stdio: ['pipe', 'pipe', 'pipe'] }
+        { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true }
       );
 
       let stdout = '';

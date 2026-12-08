@@ -63,7 +63,7 @@ export class AntigravityQuotaCollector {
     const command = `"${binary}" -p /usage --output-format json`;
 
     try {
-      const { stdout } = await execPromise(command, { timeout: 15000 });
+      const { stdout } = await execPromise(command, { timeout: 15000, windowsHide: true });
       const parsed = JSON.parse(stdout.trim());
       
       const rawGroups: QuotaGroup[] = parsed?.command?.data?.groups || [];

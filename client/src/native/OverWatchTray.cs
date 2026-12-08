@@ -37,9 +37,12 @@ namespace OverWatchTray
         private readonly string _icoPath;
         private readonly string _logPath;
         private readonly string _nodeScript;
+        private readonly string _disabledFlagPath;
         private readonly NotifyIcon _notifyIcon;
         private readonly object _logLock = new object();
 
+        private ToolStripMenuItem _headerItem;
+        private ToolStripMenuItem _modeToggleItem;
         private Process _daemonProc;
         private StreamWriter _logWriter;
         private bool _isExiting = false;
@@ -51,6 +54,7 @@ namespace OverWatchTray
             _icoPath = Path.Combine(_clientRoot, "assets", "overwatch.ico");
             _logPath = Path.Combine(_clientRoot, "daemon.log");
             _nodeScript = Path.Combine(_clientRoot, "dist", "index.js");
+            _disabledFlagPath = Path.Combine(_clientRoot, ".disabled");
 
             ClearDaemonLog();
             StopStaleNodeProcesses();
@@ -78,16 +82,18 @@ namespace OverWatchTray
             }
 
             var menu = new ContextMenuStrip();
-            var headerItem = new ToolStripMenuItem("OverWatch • Mobile Interlock (Live)")
+            _headerItem = new ToolStripMenuItem("")
             {
                 Enabled = false
             };
+            _modeToggleItem = new ToolStripMenuItem("", null, OnToggleModeClicked);
             var restartItem = new ToolStripMenuItem("Restart Daemon", null, OnRestartClicked);
             var logsItem = new ToolStripMenuItem("View Daemon Logs", null, OnViewLogsClicked);
             var exitItem = new ToolStripMenuItem("Exit", null, OnExitClicked);
 
-            menu.Items.Add(headerItem);
+            menu.Items.Add(_headerItem);
             menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(_modeToggleItem);
             menu.Items.Add(restartItem);
             menu.Items.Add(logsItem);
             menu.Items.Add(new ToolStripSeparator());
@@ -96,6 +102,7 @@ namespace OverWatchTray
             _notifyIcon.ContextMenuStrip = menu;
             _notifyIcon.DoubleClick += OnViewLogsClicked;
 
+            UpdateModeUI();
             StartDaemonProcess();
         }
 
@@ -252,6 +259,40 @@ namespace OverWatchTray
                     _daemonProc = null;
                 }
             }
+        }
+
+        private void UpdateModeUI()
+        {
+            bool isSystemOnly = File.Exists(_disabledFlagPath);
+            if (isSystemOnly)
+            {
+                _headerItem.Text = "OverWatch • System Only (Antigravity UI)";
+                _modeToggleItem.Text = "Switch to Dock";
+                _notifyIcon.Text = "OverWatch • System Only";
+            }
+            else
+            {
+                _headerItem.Text = "OverWatch • Dock Mode (Live)";
+                _modeToggleItem.Text = "Switch to System Only";
+                _notifyIcon.Text = "OverWatch • Dock Mode (Live)";
+            }
+        }
+
+        private void OnToggleModeClicked(object sender, EventArgs e)
+        {
+            try
+            {
+                if (File.Exists(_disabledFlagPath))
+                {
+                    File.Delete(_disabledFlagPath);
+                }
+                else
+                {
+                    File.WriteAllText(_disabledFlagPath, "system-only", Encoding.UTF8);
+                }
+            }
+            catch { }
+            UpdateModeUI();
         }
 
         private void OnRestartClicked(object sender, EventArgs e)

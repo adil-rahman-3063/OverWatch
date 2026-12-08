@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { config } from './config.js';
 import { mediaController } from './media/windowsMedia.js';
 import { quotaCollector } from './quota/antigravityQuota.js';
@@ -6,7 +8,39 @@ import { localServer } from './ipc/localServer.js';
 import { getSystemStats } from './system/pcStats.js';
 import { agentSessionMonitor } from './session/agentSession.js';
 
+const PID_FILE = path.resolve(__dirname, '..', '.overwatch.pid');
+
+function acquireSingleInstanceLock(): void {
+  try {
+    if (fs.existsSync(PID_FILE)) {
+      const raw = fs.readFileSync(PID_FILE, 'utf8').trim();
+      const oldPid = parseInt(raw, 10);
+      if (!isNaN(oldPid) && oldPid !== process.pid) {
+        try {
+          process.kill(oldPid, 0);
+          console.log(`[Daemon] Another OverWatch instance (PID ${oldPid}) is already running. Exiting.`);
+          process.exit(0);
+        } catch {
+          // Stale PID file from a crashed process — safe to overwrite
+        }
+      }
+    }
+    fs.writeFileSync(PID_FILE, String(process.pid), 'utf8');
+    const cleanup = () => {
+      try {
+        if (fs.existsSync(PID_FILE) && fs.readFileSync(PID_FILE, 'utf8').trim() === String(process.pid)) {
+          fs.unlinkSync(PID_FILE);
+        }
+      } catch {}
+    };
+    process.on('exit', cleanup);
+    process.on('SIGINT', () => { cleanup(); process.exit(0); });
+    process.on('SIGTERM', () => { cleanup(); process.exit(0); });
+  } catch {}
+}
+
 async function bootstrap() {
+  acquireSingleInstanceLock();
   console.log(`
   ======================================================
      ____                   _       __      __       __  

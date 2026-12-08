@@ -354,19 +354,19 @@ export class AgentSessionMonitor {
 
   private async checkGitStatus(workspace: string, antigravityCommitMsg: string) {
     try {
-      const { stdout: statusOut } = await execPromise('git status --porcelain', { cwd: workspace, timeout: 3000 });
+      const { stdout: statusOut } = await execPromise('git status --porcelain', { cwd: workspace, timeout: 3000, windowsHide: true });
       const changedLines = statusOut.trim().split('\n').filter(Boolean);
       const hasChanges = changedLines.length > 0;
 
       let branch = 'main';
       try {
-        const { stdout: branchOut } = await execPromise('git branch --show-current', { cwd: workspace, timeout: 2000 });
+        const { stdout: branchOut } = await execPromise('git branch --show-current', { cwd: workspace, timeout: 2000, windowsHide: true });
         branch = branchOut.trim() || 'main';
       } catch {}
 
       let unpushedCount = 0;
       try {
-        const { stdout: logOut } = await execPromise('git log @{u}..HEAD --oneline', { cwd: workspace, timeout: 2000 });
+        const { stdout: logOut } = await execPromise('git log @{u}..HEAD --oneline', { cwd: workspace, timeout: 2000, windowsHide: true });
         unpushedCount = logOut.trim().split('\n').filter(Boolean).length;
       } catch {}
 

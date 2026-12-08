@@ -41,7 +41,8 @@ async function ensureScreencapBinary(): Promise<string> {
     const binDir = path.dirname(screencapExe);
     if (!fs.existsSync(binDir)) fs.mkdirSync(binDir, { recursive: true });
     await execPromise(
-      `C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe /nologo /optimize /target:exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:"${screencapExe}" "${csPath}"`
+      `C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe /nologo /optimize /target:exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:"${screencapExe}" "${csPath}"`,
+      { windowsHide: true }
     );
   }
   return screencapExe;
@@ -98,7 +99,7 @@ export async function saveImageAndSetClipboard(
 
     // 1. Set Windows Clipboard bitmap via native binary (fast, no AMSI triggers)
     if (fs.existsSync(screencapExe)) {
-      await execPromise(`"${screencapExe}" -set "${filePath}"`);
+      await execPromise(`"${screencapExe}" -set "${filePath}"`, { windowsHide: true });
       console.log('[ImageBeam] Copied image directly to Windows Clipboard (Ctrl+V ready).');
 
       // 2. Fire native HUD toast notification (detached with stdio: 'ignore' to prevent ENOTCONN)
@@ -106,7 +107,7 @@ export async function saveImageAndSetClipboard(
         const child = spawn(
           screencapExe,
           ['-notify', 'OverWatch • Image Beamed', 'Image copied to Windows Clipboard • Ready to Ctrl+V'],
-          { detached: true, stdio: 'ignore' }
+          { detached: true, stdio: 'ignore', windowsHide: true }
         );
         child.unref();
       } catch {}
@@ -212,7 +213,7 @@ export async function capturePrimaryScreenAndSetClipboard(): Promise<{ success: 
         const child = spawn(
           screencapExe,
           ['-notify', 'OverWatch • Screenshot Captured', 'Laptop screen copied to Clipboard • Ready to Ctrl+V'],
-          { detached: true, stdio: 'ignore' }
+          { detached: true, stdio: 'ignore', windowsHide: true }
         );
         child.unref();
       } catch {}

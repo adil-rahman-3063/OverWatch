@@ -67,7 +67,7 @@ async function getPcBattery(): Promise<{ hasBattery: boolean; percent: number; i
   try {
     const { stdout } = await execPromise(
       `powershell -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms; $p=[System.Windows.Forms.SystemInformation]::PowerStatus; Write-Output ($p.BatteryLifePercent.ToString() + '|' + $p.PowerLineStatus.ToString() + '|' + $p.BatteryChargeStatus.ToString())"`,
-      { timeout: 3000 }
+      { timeout: 3000, windowsHide: true }
     );
     const parts = stdout.trim().split('|');
     if (parts.length >= 2) {
@@ -114,13 +114,13 @@ export async function executeMacro(action: string, workspaceDir?: string): Promi
     switch (action) {
       case 'lock_pc':
         // Lock Windows Workstation
-        await execPromise('rundll32.exe user32.dll,LockWorkStation');
+        await execPromise('rundll32.exe user32.dll,LockWorkStation', { windowsHide: true });
         return true;
 
       case 'turn_off_screens':
         // Put monitors to sleep (0xF170 = SC_MONITORPOWER, 2 = power off)
         const psSleepCommand = `powershell -NoProfile -Command "(Add-Type -MemberDefinition '[DllImport(\\"user32.dll\\")] public static extern int SendMessage(int hWnd, int hMsg, int wParam, int lParam);' -Name 'W' -Namespace 'M' -PassThru)::SendMessage(-1, 0x0112, 0xF170, 2)"`;
-        await execPromise(psSleepCommand);
+        await execPromise(psSleepCommand, { windowsHide: true });
         return true;
 
       case 'open_terminal':

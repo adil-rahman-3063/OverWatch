@@ -72,7 +72,7 @@ export class WindowsMediaController {
       }
 
       const command = `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "${this.getScriptPath}"`;
-      const { stdout } = await execPromise(command, { timeout: 3500 });
+      const { stdout } = await execPromise(command, { timeout: 3500, windowsHide: true });
 
       const trimmed = stdout.trim();
       if (!trimmed) {
@@ -105,7 +105,7 @@ export class WindowsMediaController {
   async sendMediaCommand(action: string, sessionIndex: number = -1): Promise<boolean> {
     try {
       const command = `powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "${this.sendScriptPath}" -Action "${action}" -SessionIndex ${sessionIndex}`;
-      await execPromise(command, { timeout: 3500 });
+      await execPromise(command, { timeout: 3500, windowsHide: true });
       return true;
     } catch (error) {
       console.error(`[MediaController] Failed to dispatch ${action} (session ${sessionIndex}):`, error);
