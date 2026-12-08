@@ -4,12 +4,19 @@ try {
     $trayScript = Join-Path $PSScriptRoot "tray.ps1"
     $icoPath = Join-Path $PSScriptRoot "..\assets\overwatch.ico"
 
-    # Create shortcut in Windows Startup folder to launch silently into System Tray
-    $vbsScript = Join-Path $PSScriptRoot "silent-launch.vbs"
+    $exePath = Join-Path $PSScriptRoot "..\OverWatch.exe"
     $wsh = New-Object -ComObject WScript.Shell
     $shortcut = $wsh.CreateShortcut($shortcutPath)
-    $shortcut.TargetPath = "wscript.exe"
-    $shortcut.Arguments = "//nologo `"$vbsScript`" `"$trayScript`""
+
+    if (Test-Path $exePath) {
+        $shortcut.TargetPath = (Resolve-Path $exePath).Path
+        $shortcut.Arguments = ""
+    } else {
+        # Fallback if OverWatch.exe hasn't been compiled yet
+        $vbsScript = Join-Path $PSScriptRoot "silent-launch.vbs"
+        $shortcut.TargetPath = "wscript.exe"
+        $shortcut.Arguments = "//nologo `"$vbsScript`" `"$trayScript`""
+    }
     $shortcut.WorkingDirectory = (Resolve-Path "$PSScriptRoot\..").Path
     $shortcut.Description = "OverWatch Windows Client Daemon (System Tray)"
     if (Test-Path $icoPath) {

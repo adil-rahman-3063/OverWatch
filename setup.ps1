@@ -229,18 +229,30 @@ if (-not $Yes) {
     $launch = Read-Host "  Would you like to launch OverWatch in the System Tray right now? (Y/n)"
     if ($launch -eq "" -or $launch -match '^[Yy]') {
         Write-Host "  Starting OverWatch in System Tray..." -ForegroundColor Cyan
-        $trayPath = Join-Path $clientDir "scripts\tray.ps1"
-        $vbsPath = Join-Path $clientDir "scripts\silent-launch.vbs"
-        if (Test-Path $vbsPath) {
-            Start-Process "wscript.exe" -ArgumentList "//nologo `"$vbsPath`" `"$trayPath`""
+        $exePath = Join-Path $clientDir "OverWatch.exe"
+        $csPath = Join-Path $clientDir "src\native\OverWatchTray.cs"
+        $icoPath = Join-Path $clientDir "assets\overwatch.ico"
+        $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+        if ((Test-Path $csPath) -and (Test-Path $csc)) {
+            $iconArg = if (Test-Path $icoPath) { "/win32icon:`"$icoPath`"" } else { "" }
+            & $csc /nologo /target:winexe /optimize+ $iconArg /out:"$exePath" /r:System.Windows.Forms.dll /r:System.Drawing.dll "$csPath" | Out-Null
+        }
+        if (Test-Path $exePath) {
+            Start-Process $exePath
         } else {
-            $psi = New-Object System.Diagnostics.ProcessStartInfo
-            $psi.FileName = "powershell.exe"
-            $psi.Arguments = "-STA -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$trayPath`""
-            $psi.UseShellExecute = $false
-            $psi.CreateNoWindow = $true
-            $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
-            [System.Diagnostics.Process]::Start($psi) | Out-Null
+            $trayPath = Join-Path $clientDir "scripts\tray.ps1"
+            $vbsPath = Join-Path $clientDir "scripts\silent-launch.vbs"
+            if (Test-Path $vbsPath) {
+                Start-Process "wscript.exe" -ArgumentList "//nologo `"$vbsPath`" `"$trayPath`""
+            } else {
+                $psi = New-Object System.Diagnostics.ProcessStartInfo
+                $psi.FileName = "powershell.exe"
+                $psi.Arguments = "-STA -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$trayPath`""
+                $psi.UseShellExecute = $false
+                $psi.CreateNoWindow = $true
+                $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+                [System.Diagnostics.Process]::Start($psi) | Out-Null
+            }
         }
         
         Start-Sleep -Seconds 2
