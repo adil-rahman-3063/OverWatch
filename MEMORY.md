@@ -624,6 +624,30 @@ To ensure that anyone cloning the repository has an effortless, 1-click setup ex
 - **Lexical Commit Delay**: Added a 300ms pause between `Ctrl+V` and `{ENTER}` so that Lexical and React fully mount and tokenize the pasted prompt before submission.
 - **Hook Optimization**: Updated `antigravityHook.ts` with zero-latency auto-allow for safe workspace development commands and non-destructive reads (`.gemini`, `antigravity`, project paths), completely eliminating hook timeout hangs.
 
+---
+
+## Log Entry: Native `OverWatch.exe` GUI Tray App, Single-Instance Lock & System Only / Dock Mode Toggle
+**Date:** December 8, 2026 — 20:40 IST  
+**Topic:** Eliminating Console Window Popups (`OverWatch.exe` + `windowsHide: true`), Single-Instance PID Lockfile, and Tray Mode Switching
+
+### 1. Native Windows GUI Tray Application (`OverWatch.exe`)
+- **Problem**: Launching the daemon via `wscript.exe` → `silent-launch.vbs` → `tray.ps1` → `cmd.exe /c node dist\index.js` caused periodic console/PowerShell window flashes and duplicate background processes.
+- **Resolution**:
+  - Created `client/src/native/OverWatchTray.cs` compiled with `csc.exe /target:winexe` into `client/OverWatch.exe`.
+  - Runs purely as a Windows GUI / System Tray application with zero console window, protected by a `Global\OverWatchTraySingleton` mutex.
+  - Launches `node.exe dist\index.js` directly with `CreateNoWindow = true` and `UseShellExecute = false`, streaming UTF-8 stdout/stderr directly to `daemon.log`.
+  - Updated `client/scripts/install-startup.ps1` and `setup.ps1` to compile and register `client/OverWatch.exe` in Windows Startup (`OverWatch.lnk`).
+
+### 2. Single-Instance PID Lockfile & Subprocess Window Hiding
+- Added `acquireSingleInstanceLock()` in `client/src/index.ts` using `client/.overwatch.pid` so `dist/index.js` immediately exits if another daemon PID is already alive.
+- Added `windowsHide: true` to all `exec`, `execFile`, and `spawn` calls across `windowsMedia.ts`, `antigravityQuota.ts`, `agentSession.ts`, `clipboard.ts`, `imageClipboard.ts`, `pcStats.ts`, and `promptInjector.ts`.
+
+### 3. System Tray Mode Toggle: Dock Mode ↔ System Only
+- Added **Switch to System Only** / **Switch to Dock** to the `OverWatch.exe` right-click tray menu.
+- Toggling creates or removes `client/.disabled`, which `antigravityHook.ts` checks on startup:
+  - **Dock Mode**: Permissions are intercepted by `antigravityHook.js` and beamed to the mobile Dock.
+  - **System Only**: `antigravityHook.js` exits `0` transparently so Antigravity IDE handles permissions natively.
+
 
 
 

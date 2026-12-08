@@ -5,9 +5,32 @@ import { AdsterraBanner } from '../components/AdsterraBanner.tsx';
 export const ChangelogPage: React.FC = () => {
   const releases = [
     {
+      version: 'v1.3.3',
+      date: 'December 8, 2026',
+      badge: 'Current Release',
+      title: 'Native OverWatch.exe Tray App, Single-Instance Lock & System Only / Dock Mode Toggle',
+      changes: [
+        {
+          type: 'feature',
+          title: 'Native Windows GUI Tray Application (OverWatch.exe)',
+          desc: 'Replaced PowerShell/cmd.exe tray wrappers with a compiled C# Windows Forms app (OverWatchTray.cs -> OverWatch.exe) running silently in the System Tray with zero console popups.',
+        },
+        {
+          type: 'feature',
+          title: 'Right-Click Tray Mode Toggle (Dock Mode <-> System Only)',
+          desc: 'Added Switch to System Only / Switch to Dock directly in the tray context menu, toggling client/.disabled so you can hand permissions back to Antigravity UI anytime without touching config files.',
+        },
+        {
+          type: 'fix',
+          title: 'Single-Instance PID Lockfile & windowsHide: true',
+          desc: 'Added .overwatch.pid lockfile in client/src/index.ts and windowsHide: true across all background subprocess calls to prevent duplicate daemons and console window flashes.',
+        },
+      ],
+    },
+    {
       version: 'v1.3.2',
       date: 'November 29, 2026',
-      badge: 'Current Release',
+      badge: 'Stable',
       title: 'Antigravity IDE Deterministic Chat Focus & Hardware Prompt Injection',
       changes: [
         {
