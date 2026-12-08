@@ -3,14 +3,32 @@ import { ArrowLeft, ArrowUpRight, Calendar, Clock, ExternalLink, ShieldCheck, Te
 import { AdsterraBanner } from '../components/AdsterraBanner.tsx';
 
 interface BlogPostPageProps {
-  slug: 'windows-foreground-lock-bypass-attachthreadinput' | 'how-windows-defender-amsi-flagged-powershell-csharp';
+  slug:
+    | 'run-nodejs-daemon-silently-windows-zero-console-flashes'
+    | 'windows-foreground-lock-bypass-attachthreadinput'
+    | 'how-windows-defender-amsi-flagged-powershell-csharp';
   onTabChange: (tab: string) => void;
 }
 
 export const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug, onTabChange }) => {
+  const isSilentDaemon = slug === 'run-nodejs-daemon-silently-windows-zero-console-flashes';
   const isForegroundLock = slug === 'windows-foreground-lock-bypass-attachthreadinput';
 
-  const post = isForegroundLock
+  const post = isSilentDaemon
+    ? {
+        id: 'run-nodejs-daemon-silently-windows-zero-console-flashes',
+        title: 'How to Run a Node.js Daemon Silently on Windows (Zero Console Flashes with C# /target:winexe & windowsHide)',
+        category: 'Windows Internals • Node.js Systems',
+        badgeColor: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30',
+        date: 'December 8, 2026',
+        readTime: '7 min read',
+        author: 'Adil Rahman',
+        portfolioUrl:
+          'https://adilrahman.cc/blog/run-nodejs-daemon-silently-windows-zero-console-flashes?utm_source=overwatch&utm_medium=referral&utm_campaign=project_blog_deepdive',
+        excerpt:
+          'Tired of cmd.exe or PowerShell windows flashing on Windows 11 when running a Node.js background service? Here is how we eliminated every console flash in OverWatch using a C# /target:winexe tray host, CreateNoWindow, windowsHide: true, and a PID lockfile.',
+      }
+    : isForegroundLock
     ? {
         id: 'windows-foreground-lock-bypass-attachthreadinput',
         title: 'Why SetForegroundWindow Fails on Windows 11 (And How to Bypass the Foreground Lock with AttachThreadInput)',
@@ -103,7 +121,38 @@ export const BlogPostPage: React.FC<BlogPostPageProps> = ({ slug, onTabChange })
       </header>
 
       {/* Content Body */}
-      {isForegroundLock ? (
+      {isSilentDaemon ? (
+        <div className="space-y-10 text-sm font-sans text-neutral-300 leading-relaxed">
+          <section className="space-y-3">
+            <h2 className="text-lg font-mono font-bold text-white uppercase flex items-center gap-2">
+              <span className="text-cyan-400">01.</span> The Problem: Console Window Flashes on Windows 11
+            </h2>
+            <p>
+              When running a background Node.js daemon through scripting wrappers (<code className="text-white">wscript.exe</code> → <code className="text-white">silent-launch.vbs</code> → <code className="text-white">tray.ps1</code> → <code className="text-white">cmd.exe /c node dist\index.js</code>), Windows 11 with Windows Terminal still allocates a brief terminal host window before hidden flags take effect.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-lg font-mono font-bold text-white uppercase flex items-center gap-2">
+              <span className="text-cyan-400">02.</span> Native C# GUI Tray Host (<code className="text-white">/target:winexe</code>)
+            </h2>
+            <p>
+              Compiling <code className="text-white">OverWatchTray.cs</code> with <code className="text-white">csc.exe /target:winexe</code> targets the Windows GUI subsystem instead of the Console subsystem, so Windows never allocates a console window. Inside C#, <code className="text-white">node.exe dist\index.js</code> is launched directly with <code className="text-white">CreateNoWindow = true</code> and <code className="text-white">UseShellExecute = false</code>.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="text-lg font-mono font-bold text-white uppercase flex items-center gap-2">
+              <span className="text-cyan-400">03.</span> <code className="text-white">windowsHide: true</code> & Dual-Layer Locking
+            </h2>
+            <ul className="text-xs space-y-1.5 list-disc list-inside text-neutral-400">
+              <li><strong>Subprocess Hiding:</strong> Every <code className="text-white">exec</code>, <code className="text-white">execFile</code>, and <code className="text-white">spawn</code> call in Node.js passes <code className="text-white">windowsHide: true</code>.</li>
+              <li><strong>Win32 Named Mutex:</strong> <code className="text-white">OverWatch.exe</code> acquires <code className="text-white">Global\OverWatchTraySingleton</code> so duplicate tray instances exit immediately.</li>
+              <li><strong>PID Lockfile:</strong> <code className="text-white">client/.overwatch.pid</code> ensures only one Node.js daemon process runs at a time.</li>
+            </ul>
+          </section>
+        </div>
+      ) : isForegroundLock ? (
         <div className="space-y-10 text-sm font-sans text-neutral-300 leading-relaxed">
           {/* Section 1 */}
           <section className="space-y-3">

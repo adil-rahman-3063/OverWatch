@@ -25,6 +25,7 @@ const PATH_TO_TAB: Record<string, string> = {
   '/showcase': 'showcase',
   '/blog': 'blog',
   '/blogs': 'blog',
+  '/blog/run-nodejs-daemon-silently-windows-zero-console-flashes': 'blog-silent-daemon',
   '/blog/windows-foreground-lock-bypass-attachthreadinput': 'blog-foreground-lock',
   '/blog/how-windows-defender-amsi-flagged-powershell-csharp': 'blog-amsi-csharp',
   '/developer': 'developer',
@@ -44,6 +45,7 @@ const TAB_TO_PATH: Record<string, string> = {
   docs: '/docs',
   showcase: '/showcase',
   blog: '/blog',
+  'blog-silent-daemon': '/blog/run-nodejs-daemon-silently-windows-zero-console-flashes',
   'blog-foreground-lock': '/blog/windows-foreground-lock-bypass-attachthreadinput',
   'blog-amsi-csharp': '/blog/how-windows-defender-amsi-flagged-powershell-csharp',
   developer: '/developer',
@@ -80,6 +82,10 @@ const PAGE_META: Record<string, { title: string; description: string }> = {
     title: 'Engineering Blog & Technical Deep Dives • OverWatch',
     description: 'Technical postmortems, Win32 P/Invoke architecture breakdowns, and AMSI antimalware case studies written by creator Adil Rahman.',
   },
+  'blog-silent-daemon': {
+    title: 'Run Node.js Daemon Silently on Windows (Zero Console Flashes) • OverWatch',
+    description: 'Eliminate cmd.exe and PowerShell console flashes on Windows 11 using a C# /target:winexe tray host, windowsHide: true, and a PID lockfile.',
+  },
   'blog-foreground-lock': {
     title: 'Why SetForegroundWindow Fails on Windows 11 & AttachThreadInput Fix • OverWatch',
     description: 'Technical postmortem on Win32 SPI_SETFOREGROUNDLOCKTIMEOUT, message queue thread attachment, and beaming mobile prompts into Antigravity IDE.',
@@ -109,6 +115,7 @@ const PAGE_NAMES: Record<string, string> = {
   docs: 'Documentation & Setup',
   showcase: 'Desk Showcase',
   blog: 'Engineering Blog',
+  'blog-silent-daemon': 'Silent Node.js Daemon on Windows',
   'blog-foreground-lock': 'Win32 Foreground Lock Deep Dive',
   'blog-amsi-csharp': 'Windows Defender AMSI & C# Engine',
   developer: 'Developer Profile',
@@ -125,7 +132,7 @@ export default function App() {
     }
     // 2. Fallback check for legacy hash (e.g. /#docs)
     const hash = window.location.hash.replace('#', '').toLowerCase();
-    if (['home', 'architecture', 'changelog', 'docs', 'showcase', 'blog', 'blog-foreground-lock', 'blog-amsi-csharp', 'developer', 'privacy', 'terms'].includes(hash)) {
+    if (['home', 'architecture', 'changelog', 'docs', 'showcase', 'blog', 'blog-silent-daemon', 'blog-foreground-lock', 'blog-amsi-csharp', 'developer', 'privacy', 'terms'].includes(hash)) {
       return hash;
     }
     return 'home';
@@ -417,6 +424,9 @@ export default function App() {
           {currentTab === 'docs' && <DocsPage />}
           {currentTab === 'showcase' && <ShowcasePage />}
           {currentTab === 'blog' && <BlogPage onTabChange={handleTabChange} />}
+          {currentTab === 'blog-silent-daemon' && (
+            <BlogPostPage slug="run-nodejs-daemon-silently-windows-zero-console-flashes" onTabChange={handleTabChange} />
+          )}
           {currentTab === 'blog-foreground-lock' && (
             <BlogPostPage slug="windows-foreground-lock-bypass-attachthreadinput" onTabChange={handleTabChange} />
           )}

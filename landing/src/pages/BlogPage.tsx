@@ -22,6 +22,25 @@ interface BlogPageProps {
 export const BlogPage: React.FC<BlogPageProps> = ({ onTabChange }) => {
   const articles: BlogArticle[] = [
     {
+      id: 'run-nodejs-daemon-silently-windows-zero-console-flashes',
+      title: 'How to Run a Node.js Daemon Silently on Windows (Zero Console Flashes with C# /target:winexe & windowsHide)',
+      category: 'Windows Internals • Node.js Systems',
+      badgeColor: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30',
+      date: 'December 8, 2026',
+      readTime: '7 min read',
+      excerpt:
+        'Tired of cmd.exe or PowerShell windows flashing on Windows 11 when running a Node.js background service? Here is how we eliminated every console flash in OverWatch using a C# /target:winexe tray host, CreateNoWindow, windowsHide: true, and a PID lockfile.',
+      portfolioUrl:
+        'https://adilrahman.cc/blog/run-nodejs-daemon-silently-windows-zero-console-flashes?utm_source=overwatch&utm_medium=referral&utm_campaign=project_blog',
+      tags: ['Node.js', 'Windows 11', 'C# WinExe', 'windowsHide', 'PID Lockfile'],
+      keyHighlights: [
+        'Why powershell.exe -WindowStyle Hidden still flashes a terminal window on Windows 11',
+        'Compiling a native C# GUI tray host (OverWatch.exe) via csc.exe /target:winexe',
+        'Enforcing windowsHide: true across all Node.js child_process exec/execFile/spawn calls',
+        'Dual-layer single-instance protection with a Win32 Named Mutex and .overwatch.pid lockfile',
+      ],
+    },
+    {
       id: 'windows-foreground-lock-bypass-attachthreadinput',
       title: 'Why SetForegroundWindow Fails on Windows 11 (And How to Bypass the Foreground Lock with AttachThreadInput)',
       category: 'Windows Internals • Win32 API',
@@ -132,7 +151,12 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onTabChange }) => {
                   onClick={(e) => {
                     if (onTabChange) {
                       e.preventDefault();
-                      onTabChange(article.id === 'windows-foreground-lock-bypass-attachthreadinput' ? 'blog-foreground-lock' : 'blog-amsi-csharp');
+                      const tabMap: Record<string, string> = {
+                        'run-nodejs-daemon-silently-windows-zero-console-flashes': 'blog-silent-daemon',
+                        'windows-foreground-lock-bypass-attachthreadinput': 'blog-foreground-lock',
+                        'how-windows-defender-amsi-flagged-powershell-csharp': 'blog-amsi-csharp',
+                      };
+                      onTabChange(tabMap[article.id] || 'blog');
                     }
                   }}
                   className="focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white rounded cursor-pointer"
@@ -179,7 +203,12 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onTabChange }) => {
                   onClick={(e) => {
                     if (onTabChange) {
                       e.preventDefault();
-                      onTabChange(article.id === 'windows-foreground-lock-bypass-attachthreadinput' ? 'blog-foreground-lock' : 'blog-amsi-csharp');
+                      const tabMap: Record<string, string> = {
+                        'run-nodejs-daemon-silently-windows-zero-console-flashes': 'blog-silent-daemon',
+                        'windows-foreground-lock-bypass-attachthreadinput': 'blog-foreground-lock',
+                        'how-windows-defender-amsi-flagged-powershell-csharp': 'blog-amsi-csharp',
+                      };
+                      onTabChange(tabMap[article.id] || 'blog');
                     }
                   }}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-neutral-200 text-black font-mono font-semibold text-xs transition-all shadow-sm active:scale-95 group/btn cursor-pointer"

@@ -10,7 +10,8 @@ https://overwatch.adilrahman.cc/sitemap.xml
 4. [x] https://overwatch.adilrahman.cc/changelog
 5. [x] https://overwatch.adilrahman.cc/showcase
 6. [x] https://overwatch.adilrahman.cc/blog
-7. [x] https://overwatch.adilrahman.cc/blog/windows-foreground-lock-bypass-attachthreadinput
+7. [ ] https://overwatch.adilrahman.cc/blog/run-nodejs-daemon-silently-windows-zero-console-flashes
+8. [x] https://overwatch.adilrahman.cc/blog/windows-foreground-lock-bypass-attachthreadinput
 8. [x] https://overwatch.adilrahman.cc/blog/how-windows-defender-amsi-flagged-powershell-csharp
 9. [x] https://overwatch.adilrahman.cc/developer
 10. [x] https://overwatch.adilrahman.cc/privacy

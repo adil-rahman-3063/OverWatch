@@ -48,7 +48,15 @@
     <priority>0.8</priority>
   </url>
 
-  <!-- 7. Deep Dive: Win32 SetForegroundWindow & AttachThreadInput -->
+  <!-- 7. Deep Dive: Silent Node.js Daemon on Windows -->
+  <url>
+    <loc>https://overwatch.adilrahman.cc/blog/run-nodejs-daemon-silently-windows-zero-console-flashes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <!-- 8. Deep Dive: Win32 SetForegroundWindow & AttachThreadInput -->
   <url>
     <loc>https://overwatch.adilrahman.cc/blog/windows-foreground-lock-bypass-attachthreadinput</loc>
     <lastmod>2026-11-29</lastmod>
